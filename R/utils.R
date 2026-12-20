@@ -198,7 +198,7 @@ convert_hex2Lab <- function(hex, white_point = "D65") {
   }
 
   # Convert Hex -> RGB (col2rgb returns 3 x n matrix)
-  rgb_mat <- grDevices::col2rgb(unique_hex)
+  rgb_mat <- grDevices::col2rgb(unique_hex, alpha = FALSE)
 
   # Transpose to (n x 3) for convertColor
   sRGB <- t(rgb_mat)

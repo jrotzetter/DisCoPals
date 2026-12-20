@@ -133,7 +133,7 @@ mean_color <- function(hex, weights = NULL, space = c("oklch", "hcl")) {
 
   if (space == "hcl") {
     # hex -> sRGB -> CIELUV (Cartesian)
-    rgb_mat <- t(grDevices::col2rgb(hex))
+    rgb_mat <- t(grDevices::col2rgb(hex, alpha = FALSE))
     luv <- grDevices::convertColor(rgb_mat, from = "sRGB", to = "Luv", scale.in = 255)
     # columns: L, u, v
 
@@ -155,7 +155,7 @@ mean_color <- function(hex, weights = NULL, space = c("oklch", "hcl")) {
     # polarLUV -> sRGB hex (grDevices::hcl clips out-of-gamut to [0,255])
     return(grDevices::hcl(h_mean, c_mean, l_mean, fixup = TRUE))
   } else {
-    rgb <- t(grDevices::col2rgb(hex)) / 255
+    rgb <- t(grDevices::col2rgb(hex, alpha = FALSE)) / 255
     lch <- .oklab_to_oklch(.srgb_to_oklab(rgb))
 
     h_mean <- .weighted_circular_mean(lch[, "H"], w)
