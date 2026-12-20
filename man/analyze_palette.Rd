@@ -14,7 +14,9 @@ analyze_palette(
 )
 }
 \arguments{
-\item{pal}{A \code{character} vector of hexadecimal color codes (e.g., \code{c("#FF0000", "#00FF00")}).}
+\item{pal}{A \code{character} vector of hexadecimal color codes (e.g.,
+\code{c("#FF0000", "#00FF00")}). Duplicates are retained; identical pairs will
+appear in the output with \code{deltaE = 0}.}
 
 \item{include_background}{\code{Logical}. If \code{TRUE} (default), white (\verb{#FFFFFF}) and
 black (\verb{#000000}) are appended to the palette before comparison to evaluate
@@ -28,7 +30,7 @@ or \code{"1976"} (CIE76). Defaults to \code{"2000"}.}
 resulting combinations and prints the output to the active graphics device.
 Default: \code{FALSE}.}
 
-\item{max_rows}{\code{Integer}. When \code{plot = TRUE} and the number of rows exceeds
+\item{max_rows}{\code{Integer}. When \code{plot = TRUE} and the number of pairs exceeds
 this value, plots are split by unique colors. Default: \code{40}.}
 
 \item{white_point}{A \code{character} string specifying the reference white point
