@@ -55,7 +55,8 @@
 #' reduce_palette(pal) # data-driven
 #' reduce_palette(pal, n = 3) # target count
 #'
-#' @seealso [sort_by_similarity()] for ordering by perceptual similarity
+#' @seealso [quantize_palette()] for structure-driven reduction with uniform
+#'   hue spacing; [sort_by_similarity()] for ordering by perceptual similarity
 #'   without reducing; [sort_by_attribute()] for ordering by a single
 #'   perceptual attribute.
 #'
@@ -99,7 +100,84 @@ reduce_palette <- function(hex, threshold = 0.15, n = NULL) {
   }
 
   # Average each cluster
-  unname(vapply(split(hex, groups),
-                function(x) mean_color(x, space = "oklch"),
-                character(1L)))
+  unname(vapply(
+    split(hex, groups),
+    function(x) mean_color(x, space = "oklch"),
+    character(1L)
+  ))
+}
+
+
+#' Quantize a color palette to evenly-spaced hue bins
+#'
+#' Assigns each color to the nearest bin on a regular hue grid in Oklab
+#' space, then returns one averaged representative per occupied bin.
+#' Unlike [reduce_palette()], which is data-driven and may produce
+#' irregularly spaced output, this function guarantees that surviving colors
+#' are separated by multiples of (\eqn{360^\circ / \texttt{n\_hues}}) in hues.
+#'
+#' @param hex `Character` vector of hex color values (e.g., `"#FF5733"`).
+#'   Must not contain `NA` values. Duplicates are removed (keeping the
+#'   first occurrence) before quantization.
+#' @param n_hues Number of equal-width bins to divide the 360° hue circle
+#'   into. Each bin spans \eqn{360^\circ / \texttt{n\_hues}} degrees.
+#'   A value of 1 returns a single averaged color.
+#'   Default: 12 (one bin per 30°).
+#'
+#' @return A `character` vector of hex colors, one per occupied hue bin,
+#'   ordered by hue (ascending). The length is at most `n_hues`;
+#'   fewer are returned if some bins contain no input colors.
+#'
+#' @details
+#' Each input color is assigned to the hue bin whose center is closest to
+#' its Oklab hue angle. All colors within a bin are averaged using
+#' [mean_color()], so the output lightness and chroma are determined by
+#' the input data — this function regularizes only the hue axis.
+#'
+#' Colors with very low chroma (near-gray) have a poorly defined hue angle
+#' in Oklab. They are still assigned to a bin, but this has minimal effect
+#' on the output since the averaged representative will also have low
+#' chroma.
+#'
+#' @examples
+#' pal <- c(
+#'   "#FF5733", "#33FF57", "#3357FF", "#FF3357", "#3357FF",
+#'   "#FF33FF", "#FFFF33", "#33FFFF"
+#' )
+#' quantize_palette(pal, n_hues = 6)
+#' quantize_palette(pal, n_hues = 4)
+#'
+#' @seealso [reduce_palette()] for data-driven reduction without imposing
+#'   a regular hue structure; [sort_by_similarity()] for ordering by
+#'   perceptual similarity without reducing; [sort_by_attribute()] for
+#'   ordering by a single perceptual attribute.
+#'
+#' @export
+quantize_palette <- function(hex,
+                             n_hues = 12) {
+  hex <- .validate_hex(hex, normalize = TRUE)
+
+  if (!is.numeric(n_hues) || length(n_hues) != 1 || is.na(n_hues) ||
+    !is.finite(n_hues) || n_hues < 1) {
+    stop("`n_hues` must be a single finite number >= 1.")
+  }
+  if (n_hues != floor(n_hues)) stop("`n_hues` must be a whole number.")
+
+  hex <- hex[!duplicated(hex)]
+
+  rgb <- t(grDevices::col2rgb(hex, alpha = FALSE)) / 255
+  lch <- .oklab_to_oklch(.srgb_to_oklab(rgb))
+
+  # Equal-width hue bins: 0°, 30°, 60°, ... (for n_hues = 12)
+  grid_hues <- seq(0, 360, length.out = n_hues + 1)[1:n_hues]
+
+  # Assign each color to the nearest bin
+  hue_bin <- findInterval(lch[, "H"], c(grid_hues, 360))
+
+  # Average all colors in each occupied bin
+  occupied <- sort(unique(hue_bin))
+  vapply(occupied, function(b) {
+    idx <- which(hue_bin == b)
+    mean_color(hex[idx])
+  }, character(1L))
 }

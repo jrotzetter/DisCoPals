@@ -68,7 +68,8 @@ reduce_palette(pal, n = 3) # target count
 
 }
 \seealso{
-\code{\link[=sort_by_similarity]{sort_by_similarity()}} for ordering by perceptual similarity
+\code{\link[=quantize_palette]{quantize_palette()}} for structure-driven reduction with uniform
+hue spacing; \code{\link[=sort_by_similarity]{sort_by_similarity()}} for ordering by perceptual similarity
 without reducing; \code{\link[=sort_by_attribute]{sort_by_attribute()}} for ordering by a single
 perceptual attribute.
 }
